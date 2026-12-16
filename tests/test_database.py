@@ -10,6 +10,9 @@ def test_database_connection(db_client):
     assert result
 
 
+import time
+
+
 def test_article_database_check(created_article, db_client):
 
     # 1. 获取Fixture提供的测试数据
@@ -17,14 +20,20 @@ def test_article_database_check(created_article, db_client):
     title = created_article["title"]
 
     # 2. 根据slug查询数据库
-    result = db_client.query(
-        """
-        SELECT title, slug
-        FROM article
-        WHERE slug = %s
-        """,
-        (slug,)
-    )
+    # 后端是在响应返回后才提交事务，所以这里短暂重试，避免偶发的读不到数据
+    result = []
+    for _ in range(20):
+        result = db_client.query(
+            """
+            SELECT title, slug
+            FROM article
+            WHERE slug = %s
+            """,
+            (slug,)
+        )
+        if result:
+            break
+        time.sleep(0.1)
 
     print("数据库查询结果：", result)
 

@@ -36,12 +36,24 @@ HEADERS = {
 # 数据库配置
 DB_CONFIG = config["database"].copy()
 
-# 如果设置了 DB_HOST 环境变量，优先使用环境变量
+# 如果设置了 DB_* 环境变量，优先使用环境变量（便于 CI / 容器环境覆盖）
 DB_CONFIG["host"] = os.getenv(
     "DB_HOST",
     DB_CONFIG["host"]
 )
+DB_CONFIG["port"] = int(os.getenv(
+    "DB_PORT",
+    DB_CONFIG["port"]
+))
+DB_CONFIG["user"] = os.getenv(
+    "DB_USER",
+    DB_CONFIG["user"]
+)
 DB_CONFIG["password"] = os.getenv(
     "DB_PASSWORD",
     DB_CONFIG.get("password", "")
+)
+DB_CONFIG["database"] = os.getenv(
+    "DB_NAME",
+    DB_CONFIG["database"]
 )

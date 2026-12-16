@@ -1,0 +1,2 @@
+# 保证 shell 脚本在任何平台检出时都是 LF，避免容器内 entrypoint 因 CRLF 无法执行
+*.sh text eol=lf

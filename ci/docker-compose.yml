@@ -1,0 +1,36 @@
+# CI 专用编排：PostgreSQL + 被测后端（Conduit API）
+# 后端源码已随仓库放在 ci/backend，GitHub Actions 里可以完全自包含地拉起环境
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: conduit
+      POSTGRES_USER: conduit
+      POSTGRES_PASSWORD: ConduitPass123
+    ports:
+      # 宿主机端口可用 CI_DB_PORT 覆盖，默认 5433 与 config/config.yaml 保持一致
+      - "${CI_DB_PORT:-5433}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U conduit -d conduit"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: ./backend
+    environment:
+      APP_ENV: prod
+      SECRET_KEY: conduit_ci_secret_key
+      JWT_SECRET_KEY: conduit_ci_jwt_secret_key
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: conduit
+      POSTGRES_PASSWORD: ConduitPass123
+      POSTGRES_DB: conduit
+    ports:
+      # 宿主机端口可用 CI_API_PORT 覆盖，默认 8080
+      - "${CI_API_PORT:-8080}:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy

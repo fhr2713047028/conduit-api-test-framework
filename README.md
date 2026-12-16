@@ -1,6 +1,22 @@
 # conduit-api-test-framework
 
+## CI（GitHub Actions）
 
+工作流定义在 `.github/workflows/ci.yml`，在 `push` 到 `main`、Pull Request 和手动触发（workflow_dispatch）时运行。
+
+每次运行会自动：
+1. 启动 PostgreSQL 16 和 Conduit 后端（`ci/docker-compose.yml`，后端源码在 `ci/backend/`）
+2. 等待后端健康检查通过
+3. 导入测试种子数据（`ci/seed.sql`：`test001@example.com`、`test_user_002` 及测试依赖的示例文章）
+4. 执行 `pytest --alluredir=allure-results`
+5. 上传 Allure 结果、日志等产物（保留 7 天）；失败时输出后端容器日志
+
+把仓库推送到 GitHub 后即可自动运行：
+
+```sh
+git remote add github https://github.com/<你的用户名>/<仓库名>.git
+git push -u github main
+```
 
 ## Getting started
 
