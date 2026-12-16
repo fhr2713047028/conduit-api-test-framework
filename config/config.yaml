@@ -1,0 +1,18 @@
+env: dev
+
+# 各环境配置
+environments:
+  dev:
+    base_url: "http://127.0.0.1:8080"
+    timeout: 10
+
+  test:
+    base_url: "http://test.example.com"
+    timeout: 15
+
+database:
+  host: "127.0.0.1"
+  port: 5433
+  user: "conduit"
+  password: ""
+  database: "conduit"

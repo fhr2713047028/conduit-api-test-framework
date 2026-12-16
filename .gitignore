@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# 虚拟环境
+.venv/
+venv/
+
+# 测试报告和日志
+allure-results/
+reports/
+logs/
+*.log
+
+# 环境变量和敏感配置
+.env
+.env.*
+!.env.example
+
+# IDE
+.idea/
+.vscode/
+
+# 临时文件
+.DS_Store

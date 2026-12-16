@@ -1,0 +1,28 @@
+
+stages:
+  - test
+
+api_automation_test:
+  stage: test
+
+  tags:
+    - conduit-windows
+
+  script:
+    # 1. 检查 Docker
+    - docker version
+
+    # 2. 构建最新测试镜像
+    - docker build -t conduit-api-test:ci .
+
+    # 3. 创建 Allure 结果目录
+    - New-Item -ItemType Directory -Force -Path "$env:CI_PROJECT_DIR\allure-results" | Out-Null
+
+    # 4. 执行接口自动化测试
+    - docker run --rm --add-host=host.docker.internal:host-gateway -e BASE_URL=http://host.docker.internal:8080 -e DB_HOST=host.docker.internal -e DB_PASSWORD="$env:DB_PASSWORD" --mount "type=bind,source=$($env:CI_PROJECT_DIR)\allure-results,target=/app/allure-results" conduit-api-test:ci pytest -v --alluredir=allure-results
+
+  artifacts:
+    when: always
+    paths:
+      - allure-results/
+    expire_in: 7 days
