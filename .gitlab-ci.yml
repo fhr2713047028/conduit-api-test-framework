@@ -6,7 +6,7 @@ api_automation_test:
   stage: test
 
   tags:
-    - conduit-windows
+    - conduit-api-test-framework
 
   script:
     # 1. 检查 Docker
