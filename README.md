@@ -10,6 +10,11 @@
 3. 导入测试种子数据（`ci/seed.sql`：`test001@example.com`、`test_user_002` 及测试依赖的示例文章）
 4. 执行 `pytest --alluredir=allure-results`
 5. 上传 Allure 结果、日志等产物（保留 7 天）；失败时输出后端容器日志
+6. 用 Allure CLI 生成 HTML 报告，作为 `allure-report` 产物上传
+7. 当 `main` 分支运行完成（无论测试成败）时，把 Allure HTML 报告发布到 GitHub Pages：
+   https://fhr2713047028.github.io/conduit-api-test-framework/
+
+> 首次使用 GitHub Pages 需要在仓库 **Settings → Pages → Build and deployment → Source** 选择 **GitHub Actions**（一次性配置）。
 
 把仓库推送到 GitHub 后即可自动运行：
 
