@@ -1,106 +1,89 @@
+import uuid
 
-# def test_create_article(article_api, auth_token):
-
-#     response = article_api.create_article(
-#         token=auth_token,
-#         title="自动化测试学习记录",
-#         description="Conduit接口自动化测试项目实战",
-#         body="今天学习Python接口自动化测试。",
-#         tag_list=["Python", "Testing"]
-#     )
-
-#     print("状态码：", response.status_code)
-#     print("响应内容：", response.json())
-
-#     assert response.status_code == 200
-
-#     data = response.json()
-
-#     slug = data["article"]["slug"]
-
-#     print("文章的 slug:", slug)
-
-#     assert "article" in data
-#     assert data["article"]["title"] == "自动化测试学习记录"
-#     assert data["article"]["slug"]
+import allure
 
 
-def test_get_article(article_api, auth_token):
+@allure.feature("文章模块")
+@allure.story("查询文章")
+@allure.title("验证根据 slug 查询文章详情")
+def test_get_article(article_api, created_article):
 
+    slug = created_article["slug"]
 
-    slug = "zi-dong-hua-ce-shi-xue-xi-ji-lu-0jhumsfs"
+    with allure.step("根据 slug 查询文章详情"):
+        response = article_api.get_article(slug)
 
-    # 3. 根据 slug 查询文章
-    response = article_api.get_article(slug)
+    with allure.step("验证查询结果"):
+        assert response.status_code == 200
+
+        data = response.json()["article"]
+
+        assert data["slug"] == slug
+        assert data["title"] == created_article["title"]
+        assert "body" in data
+        assert "tagList" in data
 
     print("查询结果：", response.json())
 
-    # 4. 验证查询结果
-    assert response.status_code == 200
 
-    data = response.json()
+@allure.feature("文章模块")
+@allure.story("查询文章")
+@allure.title("验证查询不存在的文章返回 404")
+def test_get_nonexistent_article(article_api):
 
-    assert data["article"]["slug"] == slug
-    assert data["article"]["title"] == "自动化测试学习记录"
-    assert data["article"]["body"] == "今天学习Python接口自动化幸存者试。"
+    # 使用随机 slug，避免和库中已有文章的唯一码撞上
+    slug = f"not-exist-{uuid.uuid4().hex}"
 
-
-def test_update_article(article_api, auth_token):
-
-
-
-    slug = "zi-dong-hua-ce-shi-xue-xi-ji-lu-0jhumsfs"
-
-    # 3. 修改文章
-    update_response = article_api.update_article(
-        token=auth_token,
-        slug=slug,
-        title="修改后的标题",
-        description="修改后的描述",
-        body="这是修改后的正文。"
-    )
-
-    print("更新结果：", update_response.json())
-
-    # 4. 验证更新成功
-    assert update_response.status_code == 200
-
-    # 5. 再次查询文章
     response = article_api.get_article(slug)
 
-    assert response.status_code == 200
+    print("状态码：", response.status_code)
+    print("响应内容：", response.json())
 
-    data = response.json()["article"]
-
-    # 6. 验证更新后的内容
-    assert data["title"] == "修改后的标题"
-    assert data["description"] == "修改后的描述"
-    assert data["body"] == "这是修改后的正文。"
+    assert response.status_code == 404
+    assert response.json()["type"] == "ArticleNotFoundException"
 
 
-# def test_delete_article(article_api, auth_token):
+@allure.feature("文章模块")
+@allure.story("更新文章")
+@allure.title("验证作者可以更新自己的文章")
+def test_update_article(article_api, auth_token, created_article):
 
+    slug = created_article["slug"]
+    new_title = "修改后的标题"
+    new_description = "修改后的描述"
+    new_body = "这是修改后的正文。"
 
+    with allure.step("更新文章"):
+        update_response = article_api.update_article(
+            token=auth_token,
+            slug=slug,
+            title=new_title,
+            description=new_description,
+            body=new_body
+        )
 
-#     # 2. 获取 slug
-#     slug = ""
+        print("更新结果：", update_response.json())
 
-#     # 3. 删除文章
-#     delete_response = article_api.delete_article(
-#         token=auth_token,
-#         slug=slug
-#     )
+        assert update_response.status_code == 200
 
-#     print("删除状态码：", delete_response.status_code)
+        updated_article = update_response.json()["article"]
 
-#     # 4. 验证删除接口返回
-#     assert delete_response.status_code == 200
+        assert updated_article["title"] == new_title
+        assert updated_article["description"] == new_description
+        assert updated_article["body"] == new_body
 
-#     # 5. 再次查询已经删除的文章
-#     get_response = article_api.get_article(slug)
+    with allure.step("使用新 slug 查询并验证更新结果"):
+        # 修改标题后后端会生成新的 slug
+        new_slug = updated_article["slug"]
+        assert new_slug != slug
 
-#     print("删除后查询状态码：", get_response.status_code)
-#     print("删除后查询内容：", get_response.text)
+        response = article_api.get_article(new_slug)
 
-#     # 6. 验证文章不存在
-#     assert get_response.status_code == 404
+        assert response.status_code == 200
+
+        data = response.json()["article"]
+
+        assert data["slug"] == new_slug
+        assert data["title"] == new_title
+        assert data["description"] == new_description
+        assert data["body"] == new_body

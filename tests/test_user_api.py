@@ -1,30 +1,58 @@
+import uuid
+
+import allure
 import pytest
 from api.user_api import UserApi
 from jsonschema import validate
 from schemas.user_schema import LOGIN_SCHEMA
 from jsonschema.exceptions import ValidationError
 from utils.schema_validator import validate_schema
-import allure
 
 
-def test_register(user_api):
+@allure.feature("用户模块")
+@allure.story("用户注册")
+@allure.title("验证使用唯一邮箱和用户名注册成功")
+def test_register(user_api, db_client):
 
-    response = user_api.register(
-        username="test_user_003",
-        email="test003@example.com",
-        password="12345678"
-    )
+    # 每次运行生成唯一的用户名和邮箱，保证用例可重复执行
+    suffix = uuid.uuid4().hex[:8]
+    username = f"test_user_{suffix}"
+    email = f"test_{suffix}@example.com"
+    password = "12345678"
 
-    print("状态码：", response.status_code)
-    print("响应内容：", response.json())
+    try:
+        with allure.step("发送注册请求"):
+            response = user_api.register(
+                username=username,
+                email=email,
+                password=password
+            )
 
-    # 检查响应中是否存在 user
-    data = response.json()
+        with allure.step("验证注册结果"):
+            print("状态码：", response.status_code)
+            print("响应内容：", response.json())
 
-    assert "user" in data
+            assert response.status_code == 200
 
-    # 检查注册邮箱
-    assert data["user"]["email"] == "test003@example.com"
+            data = response.json()
+            assert "user" in data
+            assert data["user"]["email"] == email
+            assert data["user"]["username"] == username
+            assert data["user"]["token"]
+
+        with allure.step("验证新注册的账号可以登录"):
+            login_response = user_api.login(email=email, password=password)
+
+            assert login_response.status_code == 200
+            assert login_response.json()["user"]["email"] == email
+
+    finally:
+        # 清理本次注册的测试用户，避免污染数据库
+        db_client.execute(
+            'DELETE FROM "user" WHERE email = %s',
+            (email,)
+        )
+        db_client.commit()
 
 
 @allure.feature("用户模块")

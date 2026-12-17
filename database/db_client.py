@@ -54,6 +54,14 @@ class DBClient:
                 (slug,)
             )
 
+            # 文章标题被更新后 slug 会变化（但末尾的唯一码不变），按唯一码兜底查找
+            if not result:
+                unique_part = slug.rsplit("-", 1)[-1]
+                result = self.query(
+                    "SELECT id FROM article WHERE slug LIKE %s",
+                    (f"%-{unique_part}",)
+                )
+
             # 2. 如果文章不存在，不需要删除
             if not result:
                 return False
